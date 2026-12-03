@@ -1,46 +1,340 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Farmacia Semillas Del Ermitaño — Salud y Bienestar</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farmacia Hawkins</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-
-<body>
+  <body>
     <header class="header">
-        <h1>🏥 Farmacia Hawkins</h1>
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">✚</span>
+          <div>
+            <h1>Farmacia Semillas Del Ermitaño</h1>
+            <p class="brand-subtitle">
+              Atención farmacéutica, medicamentos y cuidado personal
+            </p>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Secciones principales">
+          <button
+            type="button"
+            class="nav-tab active"
+            data-vista="catalogo"
+            onclick="cambiarVista('catalogo')"
+          >
+            Catálogo
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            data-vista="gestion"
+            onclick="cambiarVista('gestion')"
+          >
+            Gestión de Productos
+          </button>
+          <button
+            type="button"
+            class="nav-tab"
+            data-vista="historial"
+            onclick="cambiarVista('historial')"
+          >
+            Historial de Pedidos
+          </button>
+        </nav>
+      </div>
     </header>
 
-    <div class="container">
-        <section class="productos-section">
-            <h2>Productos Disponibles</h2>
-            <div class="productos-grid" id="productosGrid"></div>
-        </section>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-        <aside class="carrito-section">
-            <div class="carrito-container">
-                <h2>🛒 Carrito de Compras</h2>
-                <div id="carritoContenido">
-                    <p class="carrito-vacio">El carrito está vacío</p>
-                </div>
+    <main class="main-wrapper">
+      <!-- VISTA 1: CATÁLOGO + CARRITO -->
+      <section id="vista-catalogo" class="vista active">
+        <div class="catalogo-layout">
+          <div class="productos-section">
+            <div class="section-header">
+              <div>
+                <h2>Productos Disponibles</h2>
+                <p class="section-desc">
+                  Consulta stock en tiempo real y armá tu pedido.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn-secondary btn-sm"
+                onclick="cargarProductos()"
+              >
+                Actualizar catálogo
+              </button>
             </div>
-        </aside>
 
-        <form action="https://formspree.io/f/mldqnaar" method="POST">
-            <label>
-                Su Email:
-                <input type="email" name="email">
-            </label>
-            <label>
-                Su Mensaje:
-                <textarea name="message" rows="6"></textarea>
-            </label>
-            <button type="submit">Enviar</button>
-        </form>
-    </div>
+            <div class="filtros-bar">
+              <input
+    type="search"
+    id="buscadorProducto"
+    aria-label="Buscar producto por nombre o descripción"
+    placeholder="Buscar por nombre o descripción (ej: Tafirol, Ibuprofeno)..."
+    oninput="renderizarProductos()"
+>
+              />
+              <select id="filtroCategoria" aria-label="Filtrar por categoría" onchange="renderizarProductos()">
+    <option value="ALL">Todas las categorías</option>
+</select>
+                <option value="ALL">Todas las categorías</option>
+              </select>
+            </div>
+
+            <div class="productos-grid" id="productosGrid">
+              <p class="estado-vacio">Cargando productos...</p>
+            </div>
+          </div>
+
+          <aside class="carrito-section" aria-label="Carrito de compras">
+            <div class="carrito-container">
+              <h2>🛒 Carrito de Compras</h2>
+              <div id="carritoContenido">
+                <p class="carrito-vacio">El carrito está vacío</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VISTA 2: GESTIÓN DE PRODUCTOS (CRUD + ALERTA DE STOCK BAJO) -->
+      <section id="vista-gestion" class="vista">
+        <div class="section-header">
+          <div>
+            <h2>Gestión de Productos</h2>
+            <p class="section-desc">
+              Creá, editá o eliminá productos y controlá el stock crítico.
+            </p>
+          </div>
+          <div class="umbral-control">
+            <label for="umbralStock">Alerta stock bajo (&le;):</label>
+            <input
+              type="number"
+              id="umbralStock"
+              min="0"
+              max="100"
+              value="5"
+              onchange="renderizarTablaGestion()"
+            />
+          </div>
+        </div>
+
+        <div id="alertaStockBanner" class="alerta-stock hidden"></div>
+
+        <div class="gestion-grid">
+          <div class="card-panel">
+            <h3 id="formProductoTitulo">Nuevo Producto</h3>
+            <form id="formProducto" onsubmit="guardarProducto(event)">
+              <input type="hidden" id="productoEditId" />
+
+              <label for="prodNombre">Nombre del producto *</label>
+              <input
+                type="text"
+                id="prodNombre"
+                required
+                placeholder="Ej: Amoxicilina 500mg"
+              />
+
+              <div class="form-row">
+                <div>
+                  <label for="prodCategoria">Categoría *</label>
+                  <input
+                    type="text"
+                    id="prodCategoria"
+                    required
+                    placeholder="Ej: Analgésico, Cuidado Personal"
+                  />
+                </div>
+                <div>
+                  <label for="prodImagenUrl">Ruta de imagen</label>
+                  <input
+                    type="text"
+                    id="prodImagenUrl"
+                    placeholder="Ej: Img/Tafirol.jpg"
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="prodPrecio">Precio ($) *</label>
+                  <input
+                    type="number"
+                    id="prodPrecio"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    placeholder="Ej: 4500.00"
+                  />
+                </div>
+                <div>
+                  <label for="prodStock">Stock inicial *</label>
+                  <input
+                    type="number"
+                    id="prodStock"
+                    min="0"
+                    required
+                    placeholder="Ej: 20"
+                  />
+                </div>
+              </div>
+
+              <label for="prodDescripcion">Descripción</label>
+              <textarea
+                id="prodDescripcion"
+                rows="3"
+                placeholder="Presentación, concentración o indicación breve..."
+              ></textarea>
+
+              <div class="form-actions">
+                <button type="submit" class="btn" id="btnGuardarProducto">
+                  Guardar Producto
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary hidden"
+                  id="btnCancelarEdicion"
+                  onclick="resetearFormularioProducto()"
+                >
+                  Cancelar edición
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card-panel tabla-panel">
+            <h3>Inventario Actual</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tablaProductosBody">
+                  <tr>
+                    <td colspan="6" class="estado-vacio">
+                      Cargando inventario...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: HISTORIAL DE PEDIDOS -->
+      <section id="vista-historial" class="vista">
+        <div class="section-header">
+          <div>
+            <h2>Historial de Pedidos</h2>
+            <p class="section-desc">
+              Consulta pedidos realizados, filtrá por cliente y actualizá su
+              estado.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-secondary btn-sm"
+            onclick="cargarPedidos()"
+          >
+            Refrescar pedidos
+          </button>
+        </div>
+
+        <div class="filtros-bar pedidos-filtro">
+          <input
+    type="text"
+    id="filtroCliente"
+    aria-label="Filtrar pedidos por nombre de cliente"
+    placeholder="Filtrar por nombre de cliente (ej: Christian)..."
+    onkeydown="if(event.key === 'Enter') cargarPedidos()"
+>
+          <button type="button" class="btn btn-sm" onclick="cargarPedidos()">
+            Buscar
+          </button>
+          <button
+            type="button"
+            class="btn-secondary btn-sm"
+            onclick="limpiarFiltroCliente()"
+          >
+            Limpiar
+          </button>
+        </div>
+
+        <div id="listaPedidos" class="pedidos-lista">
+          <p class="estado-vacio">Cargando historial de pedidos...</p>
+        </div>
+      </section>
+
+      <!-- CONSULTA / CONTACTO A LA FARMACIA -->
+      <section class="contacto-section" aria-label="Contacto con la farmacia">
+        <div class="card-panel contacto-card">
+          <h3>Consultas y Recetas</h3>
+          <p class="section-desc">
+            ¿Tenés alguna consulta farmacéutica o necesitás coordinar una
+            entrega?
+          </p>
+          <form
+            action="https://formspree.io/f/mldqnaar"
+            method="POST"
+            class="contacto-form"
+          >
+            <div class="form-row">
+              <div>
+                <label for="contactoEmail">Tu Email</label>
+                <input
+                  type="email"
+                  id="contactoEmail"
+                  name="email"
+                  required
+                  placeholder="cliente@ejemplo.com"
+                />
+              </div>
+              <div>
+                <label for="contactoAsunto">Asunto</label>
+                <input
+                  type="text"
+                  id="contactoAsunto"
+                  name="asunto"
+                  placeholder="Consulta de disponibilidad"
+                />
+              </div>
+            </div>
+            <label for="contactoMensaje">Mensaje</label>
+            <textarea
+              id="contactoMensaje"
+              name="message"
+              rows="4"
+              required
+              placeholder="Escribí tu consulta aquí..."
+            ></textarea>
+            <button type="submit" class="btn">Enviar Consulta</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Farmacia San Martín — Sistema de Gestión y Pedidos conectado a API REST
+        (<code>http://localhost:8080/api</code>)
+      </p>
+    </footer>
+
     <script src="script.js"></script>
-</body>
-
+  </body>
 </html>
