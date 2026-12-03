@@ -113,7 +113,7 @@ function mostrarToast(mensaje, tipo = "info") {
   }, 3600);
 }
 
-// Navegación entre las 3 vistas
+// Navegación entre las 3 vistas y acciones de menú
 function cambiarVista(vista) {
   document
     .querySelectorAll(".vista")
@@ -135,6 +135,35 @@ function cambiarVista(vista) {
   } else if (vista === "historial") {
     cargarPedidos();
   }
+}
+
+function irAlCarrito() {
+  cambiarVista("catalogo");
+  const carritoEl = document.querySelector(".carrito-section");
+  if (carritoEl) {
+    carritoEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+
+function salirSesion() {
+  carrito = [];
+  actualizarCarrito();
+
+  const buscador = document.getElementById("buscadorProducto");
+  const catFiltro = document.getElementById("filtroCategoria");
+  const cliFiltro = document.getElementById("filtroCliente");
+
+  if (buscador) buscador.value = "";
+  if (catFiltro) catFiltro.value = "ALL";
+  if (cliFiltro) cliFiltro.value = "";
+
+  resetearFormularioProducto();
+  cambiarVista("catalogo");
+  renderizarProductos();
+  mostrarToast(
+    "Sesión reiniciada: carrito limpiado y filtros restablecidos",
+    "info",
+  );
 }
 
 function resolverImagenProducto(producto) {
@@ -176,6 +205,7 @@ async function cargarProductos() {
     });
 
     poblarCategorias();
+    sincronizarSelectCategoriasForm();
     renderizarProductos();
     renderizarTablaGestion();
   } catch (error) {
@@ -210,6 +240,56 @@ function poblarCategorias() {
 
   if ([...select.options].some((o) => o.value === valorActual)) {
     select.value = valorActual;
+  }
+}
+
+function toggleNuevaCategoria() {
+  const selectCat = document.getElementById("prodCategoria");
+  const inputNueva = document.getElementById("prodCategoriaNueva");
+  if (!selectCat || !inputNueva) return;
+
+  const esNueva = selectCat.value === "__NUEVA__";
+  inputNueva.classList.toggle("hidden", !esNueva);
+  inputNueva.required = esNueva;
+  if (esNueva) {
+    inputNueva.focus();
+  } else {
+    inputNueva.value = "";
+  }
+}
+
+function sincronizarSelectCategoriasForm() {
+  const selectForm = document.getElementById("prodCategoria");
+  if (!selectForm) return;
+
+  const valorPrevio = selectForm.value;
+  const baseCategorias = [
+    "Analgésico",
+    "Respiratorio",
+    "Primeros Auxilios",
+    "Vitaminas",
+    "Dermatología",
+    "Digestivo",
+    "Higiene y Prevención",
+    "Instrumental",
+  ];
+
+  const todas = [
+    ...new Set([
+      ...baseCategorias,
+      ...productos.map((p) => p.categoria).filter(Boolean),
+    ]),
+  ];
+
+  selectForm.innerHTML =
+    '<option value="">Seleccioná una categoría...</option>' +
+    todas
+      .map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`)
+      .join("") +
+    '<option value="__NUEVA__">+ Nueva categoría...</option>';
+
+  if (valorPrevio && [...selectForm.options].some((o) => o.value === valorPrevio)) {
+    selectForm.value = valorPrevio;
   }
 }
 
@@ -528,7 +608,25 @@ function prepararEdicionProducto(id) {
 
   document.getElementById("productoEditId").value = prod.id;
   document.getElementById("prodNombre").value = prod.nombre;
-  document.getElementById("prodCategoria").value = prod.categoria || "";
+
+  const selectCat = document.getElementById("prodCategoria");
+  const inputNueva = document.getElementById("prodCategoriaNueva");
+  const catActual = prod.categoria || "";
+
+  if (selectCat && inputNueva) {
+    if ([...selectCat.options].some((o) => o.value === catActual)) {
+      selectCat.value = catActual;
+      inputNueva.classList.add("hidden");
+      inputNueva.required = false;
+      inputNueva.value = "";
+    } else {
+      selectCat.value = "__NUEVA__";
+      inputNueva.classList.remove("hidden");
+      inputNueva.required = true;
+      inputNueva.value = catActual;
+    }
+  }
+
   document.getElementById("prodImagenUrl").value = prod.imagenUrl || "";
   document.getElementById("prodPrecio").value = prod.precio;
   document.getElementById("prodStock").value = prod.stock;
@@ -546,6 +644,12 @@ function prepararEdicionProducto(id) {
 function resetearFormularioProducto() {
   document.getElementById("formProducto").reset();
   document.getElementById("productoEditId").value = "";
+  const inputNueva = document.getElementById("prodCategoriaNueva");
+  if (inputNueva) {
+    inputNueva.classList.add("hidden");
+    inputNueva.required = false;
+    inputNueva.value = "";
+  }
   document.getElementById("formProductoTitulo").textContent = "Nuevo Producto";
   document.getElementById("btnGuardarProducto").textContent =
     "Guardar Producto";
@@ -556,9 +660,21 @@ async function guardarProducto(event) {
   event.preventDefault();
 
   const idEditar = document.getElementById("productoEditId").value;
+  const selectCat = document.getElementById("prodCategoria");
+  const inputNueva = document.getElementById("prodCategoriaNueva");
+  const categoriaElegida =
+    selectCat?.value === "__NUEVA__"
+      ? (inputNueva?.value || "").trim()
+      : (selectCat?.value || "").trim();
+
+  if (!categoriaElegida) {
+    mostrarToast("Seleccioná o ingresá una categoría válida", "warning");
+    return;
+  }
+
   const payload = {
     nombre: document.getElementById("prodNombre").value.trim(),
-    categoria: document.getElementById("prodCategoria").value.trim(),
+    categoria: categoriaElegida,
     imagenUrl:
       document.getElementById("prodImagenUrl").value.trim() ||
       "Img/Tafirol.jpg",
@@ -788,4 +904,4 @@ function escapeJs(str) {
 }
 
 // Inicialización
-cargarProductos();
+cargarProductos()

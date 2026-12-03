@@ -94,6 +94,16 @@ body {
     transition: all 0.2s ease;
 }
 
+.nav-salir {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+}
+
+.nav-salir:hover {
+    background: rgba(239, 68, 68, 0.4);
+}
+
 .nav-tab:hover {
     background: rgba(0, 0, 0, 0.38);
 }

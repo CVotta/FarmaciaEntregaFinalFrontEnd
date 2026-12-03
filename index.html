@@ -29,6 +29,9 @@
           >
             Catálogo
           </button>
+          <button type="button" class="nav-tab" onclick="irAlCarrito()">
+            Ver Carrito
+          </button>
           <button
             type="button"
             class="nav-tab"
@@ -44,6 +47,13 @@
             onclick="cambiarVista('historial')"
           >
             Historial de Pedidos
+          </button>
+          <button
+            type="button"
+            class="nav-tab nav-salir"
+            onclick="salirSesion()"
+          >
+            Salir
           </button>
         </nav>
       </div>
@@ -74,16 +84,17 @@
 
             <div class="filtros-bar">
               <input
-    type="search"
-    id="buscadorProducto"
-    aria-label="Buscar producto por nombre o descripción"
-    placeholder="Buscar por nombre o descripción (ej: Tafirol, Ibuprofeno)..."
-    oninput="renderizarProductos()"
->
+                type="search"
+                id="buscadorProducto"
+                aria-label="Buscar producto por nombre o descripción"
+                placeholder="Buscar por nombre o descripción (ej: Tafirol, Ibuprofeno)..."
+                oninput="renderizarProductos()"
               />
-              <select id="filtroCategoria" aria-label="Filtrar por categoría" onchange="renderizarProductos()">
-    <option value="ALL">Todas las categorías</option>
-</select>
+              <select
+                id="filtroCategoria"
+                aria-label="Filtrar por categoría"
+                onchange="renderizarProductos()"
+              >
                 <option value="ALL">Todas las categorías</option>
               </select>
             </div>
@@ -145,11 +156,31 @@
               <div class="form-row">
                 <div>
                   <label for="prodCategoria">Categoría *</label>
-                  <input
-                    type="text"
+                  <select
                     id="prodCategoria"
                     required
-                    placeholder="Ej: Analgésico, Cuidado Personal"
+                    onchange="toggleNuevaCategoria()"
+                  >
+                    <option value="">Seleccioná una categoría...</option>
+                    <option value="Analgésico">Analgésico</option>
+                    <option value="Respiratorio">Respiratorio</option>
+                    <option value="Primeros Auxilios">Primeros Auxilios</option>
+                    <option value="Vitaminas">Vitaminas</option>
+                    <option value="Dermatología">Dermatología</option>
+                    <option value="Digestivo">Digestivo</option>
+                    <option value="Higiene y Prevención">
+                      Higiene y Prevención
+                    </option>
+                    <option value="Instrumental">Instrumental</option>
+                    <option value="__NUEVA__">+ Nueva categoría...</option>
+                  </select>
+                  <input
+                    type="text"
+                    id="prodCategoriaNueva"
+                    aria-label="Nombre de la nueva categoría"
+                    class="hidden"
+                    style="margin-top: 0.5rem"
+                    placeholder="Escribí la nueva categoría"
                   />
                 </div>
                 <div>
@@ -257,12 +288,12 @@
 
         <div class="filtros-bar pedidos-filtro">
           <input
-    type="text"
-    id="filtroCliente"
-    aria-label="Filtrar pedidos por nombre de cliente"
-    placeholder="Filtrar por nombre de cliente (ej: Christian)..."
-    onkeydown="if(event.key === 'Enter') cargarPedidos()"
->
+            type="text"
+            id="filtroCliente"
+            aria-label="Filtrar pedidos por nombre de cliente"
+            placeholder="Filtrar por nombre de cliente (ej: Christian)..."
+            onkeydown="if (event.key === 'Enter') cargarPedidos();"
+          />
           <button type="button" class="btn btn-sm" onclick="cargarPedidos()">
             Buscar
           </button>
@@ -330,8 +361,8 @@
 
     <footer class="footer">
       <p>
-        Farmacia Semillas Del Ermitaño — Sistema de Gestión y Pedidos conectado a API REST
-        (<code>http://localhost:8080/api</code>)
+        Farmacia Semillas Del Ermitaño — Sistema de Gestión y Pedidos conectado
+        a API REST (<code>http://localhost:8080/api</code>)
       </p>
     </footer>
 
